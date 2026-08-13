@@ -33,7 +33,7 @@ class StudentController
      */
     public function index(): void
     {
-        if (isset($_GET['id'])) { // /student?id=12
+        if (isset($_GET['id'])) { 
             $this->show((int) $_GET['id']);
             return;
         }
@@ -91,6 +91,48 @@ class StudentController
         }
     }
 
+    public function modify()
+    {
+        //Checking if the id was inputted in the URL
+         if (!isset($_GET['id']) || filter_var($_GET, FILTER_VALIDATE_INT)){
+            $this->respond(400, ['error' => "Valid Id is required"]);
+             return;
+        }
+        
+        //Getting the Id from the URL
+        $id = (int) $_GET['id'];
+
+        //Checking if a student exists
+        $student = $this->studentModel->find($id);
+
+        if (!$student) {
+            $this->respond(404, ['error' => 'Student not found']);
+            return;
+        }
+
+        $data = $this->getJsonInput();
+        $errors = $this->validate($data);
+        if (!empty($errors)) {
+            $this->respond(400, ['errors' => $errors]);
+            return;
+        }
+        
+        if($this->studentModel->emailExists($data['email'], $id)){
+            $this->respond(400, ["errors" => ["email" => "Email already in use"]]);
+            return;
+        }
+
+        try {
+            $this->studentModel->update($id, $data);
+            $student = $this->studentModel->find($id);
+
+            $this->respond(200, $student);
+        }
+        catch(Exception $e){
+            $this->respond(500, $e->getMessage());
+        }
+    }
+
     /**
      * ---------- Helper methods below ----------
      */
@@ -100,6 +142,7 @@ class StudentController
      * Reads the raw request body and decodes it from JSON into a PHP array.
      * php://input is a special stream that holds the raw body of the request.
      */
+
     private function getJsonInput(): array
     {
         $raw = file_get_contents('php://input');
@@ -114,6 +157,7 @@ class StudentController
      * would be done with a "Form Request" class, but doing it by hand
      * once helps interns understand what's happening under the hood.
      */
+
     private function validate(array $data): array
     {
         $errors = [];

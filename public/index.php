@@ -81,3 +81,7 @@ if($path === '/students' && $method == 'GET'){
     $studentController->store();
 }
 
+elseif($path === '/students' && $method == 'POST'){
+    $studentController->modify();
+}
+

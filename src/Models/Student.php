@@ -59,9 +59,8 @@ class Student
      */
     public function emailExists(string $email, ?int $excludeId = null): bool
     {
-       //TODO: Implement this and use to
-       // check if a user already exist before creating them
-
+        $stmt = $this->db->prepare( 'SELECT EXISTS (SELECT 1 FROM students WHERE email = ? AND id != ?)');
+        return $stmt->execute([$email, $excludeId]);
     }
 
     /**
@@ -87,5 +86,22 @@ class Student
         // lastInsertId() asks MySQL "what id did you just generate?"
         return $this->db->lastInsertId();
     }
-
+    /**
+     * update()
+     * update an already created student. 
+     */
+    public function Update(int $id, array $data): void
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE students SET first_name = ?, last_name = ?, email = ?, courses = ? WHERE id = :id'
+            );
+            $stmt->execute([
+                $data['first_name'],
+                $data['last_name'],
+                $data['email'],
+                $data['courses'],
+                ':id'=> $id
+            ]);
+    }
 }
+

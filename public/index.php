@@ -18,7 +18,7 @@ use App\Controllers\StudentController;
 
 
 header('Access-Control-Allow-Origin:*');
-header('Access-Control-Allow-Methods:GET,POST,PUT,DELETE,OPTIONS');
+header('Access-Control-Allow-Methods:GET,POST,PUT,DELETE,OPTIONS,PATCH');
 header('Access-Control-Allow-Headers:Content-Type');
 
 require __DIR__.'/../vendor/autoload.php';
@@ -28,7 +28,7 @@ use App\Database;
 
 
 
-$dotenv = Dotenv::createMutable(__DIR__.'./..');
+$dotenv = Dotenv::createMutable(__DIR__ .'./..');
 $dotenv->load();
 
 try {
@@ -42,6 +42,7 @@ try {
     header("Content-Type:application/json");
     // var_dump($e);
     echo json_encode(['error' => $e->getMessage()]);
+    exit;
 }
 
 
@@ -74,14 +75,32 @@ if($path === ''){
 //     echo json_encode(["success" => $path, 'method' => $method]);
 // }
 
+if($path === '/students'){
+    if($method === 'GET'){
+        $this->studentController->index();
+        return;
+    }
+    if($method === 'POST'){
+        $this->studentController->create();
+        return;
+    }
+    if($method === 'PATCH'){
+        $this->studentController->modify();
+        return;
+    }
 
-if($path === '/students' && $method == 'GET'){
-    $studentController->index();
-}elseif($path === "/students" && $method === "POST"){
-    $studentController->store();
+    // Incase the method is not among the above
+    http_response_code(405);
+    header('Content-Type: application/json');
+    echo json_encode(
+        [ 'error' => "Method not allowed"]
+        );
 }
 
-elseif($path === '/students' && $method == 'POST'){
-    $studentController->modify();
-}
+http_response_code(404);
+header('Content-Type: application/json');
+echo json_encode([
+    'error' => 'Route not allowed'
+]);
+// elseif($path === '/students' && $method === 'GET'){}
 

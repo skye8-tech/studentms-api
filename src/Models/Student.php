@@ -59,8 +59,12 @@ class Student
      */
     public function emailExists(string $email, ?int $excludeId = null): bool
     {
-        $stmt = $this->db->prepare( 'SELECT EXISTS (SELECT 1 FROM students WHERE email = ? AND id != ?)');
-        return $stmt->execute([$email, $excludeId]);
+        $stmt = $this->db->prepare( 'SELECT EXISTS (SELECT 1 FROM students WHERE email = :email AND (:excludeId IS NULL OR id != :excludeId');
+        $stmt->execute([
+            ':email' => $email, 
+            ':excludeId' => $excludeId
+            ]);
+         return (bool) $stmt->fetchColumn();
     }
 
     /**
@@ -90,18 +94,49 @@ class Student
      * update()
      * update an already created student. 
      */
-    public function Update(int $id, array $data): void
+    public function update(int $id, array $data): void
     {
         $stmt = $this->db->prepare(
-            'UPDATE students SET first_name = ?, last_name = ?, email = ?, courses = ? WHERE id = :id'
+            'UPDATE students SET first_name = :first_name, last_name = :first_name, email = :email, courses = :courses WHERE id = :id'
             );
             $stmt->execute([
-                $data['first_name'],
-                $data['last_name'],
-                $data['email'],
-                $data['courses'],
+                ':first_name' =>$data['first_name'],
+                'last_name' => $data['last_name'],
+                'email' => $data['email'],
+                'courses' => $data['courses'],
                 ':id'=> $id
             ]);
     }
+
+    public function search(array $data): ?array
+{
+    $conditions = [];
+    $params = [];
+
+    if (!empty($data['email'])) {
+        $conditions[] = 'email = :email';
+        $params[':email'] = $data['email'];
+    }
+
+    if (!empty($data['first_name'])) {
+        $conditions[] = 'first_name = :first_name';
+        $params[':first_name'] = $data['first_name'];
+    }
+
+    if (!empty($data['last_name'])) {
+        $conditions[] = 'last_name = :last_name';
+        $params[':last_name'] = $data['last_name'];
+    }
+
+    $sql = 'SELECT * FROM students WHERE ' . implode(' OR ', $conditions);
+
+    $stmt = $this->db->prepare($sql);
+    $stmt->execute($params);
+
+    $result = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    return $result ?: null;
+}
+
 }
 

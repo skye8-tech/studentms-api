@@ -93,14 +93,13 @@ class StudentController
 
     public function modify()
     {
-        //Checking if the id was inputted in the URL
-         if (!isset($_GET['id']) || filter_var($_GET, FILTER_VALIDATE_INT)){
-            $this->respond(400, ['error' => "Valid Id is required"]);
-             return;
+        // Getting the id from the URL and then carrying out validation
+       $id = filter_var($_GET['id'], FILTER_VALIDATE_INT);
+
+        if ($id === false || $id <= 0) {
+            $this->respond(400, ['error' => 'Valid ID is required']);
+            return;
         }
-        
-        //Getting the Id from the URL
-        $id = (int) $_GET['id'];
 
         //Checking if a student exists
         $student = $this->studentModel->find($id);
@@ -130,6 +129,26 @@ class StudentController
         }
         catch(Exception $e){
             $this->respond(500, $e->getMessage());
+        }
+    }
+
+    public function search(){
+
+        $data = $this->getJsonInput();
+        if(empty($data['first_name']) && empty($data['last_name']) && empty($data['email'])){
+            $this->respond(400, ["At least one field must be filled"]);
+            return;
+        }
+        try{
+            $student = $this->studentModel->search($data);
+            if($student === null){
+                $this->respond(200, ['message' => 'No student found']);
+                return;
+            }
+            $this->respond(200, $student);
+        }catch(Exception $e){
+            $this->respond(500, $e->getMessage());
+            return;
         }
     }
 
@@ -176,7 +195,7 @@ class StudentController
         if (empty($data['courses'])) {
             $errors['courses'] = 'courses is required';
         }
-
+        
         return $errors;
     }
 
@@ -190,6 +209,7 @@ class StudentController
         http_response_code($statusCode);
         header('Content-Type: application/json');
         echo json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        exit;
     }
 }
 

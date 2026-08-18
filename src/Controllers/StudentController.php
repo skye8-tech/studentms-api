@@ -64,8 +64,9 @@ class StudentController
      * Reads a JSON body like:
      * { "first_name": "Jane", "last_name": "Doe", "email": "jane@x.com", "courses": "CS" }
      */
-    public function store()
-    {
+    public function store(){
+
+
         $data = $this->getJsonInput();
 
         $errors = $this->validate($data);
@@ -192,8 +193,8 @@ class StudentController
         } elseif (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
             $errors['email'] = 'Email is not valid';
         }
-        if (empty($data['courses'])) {
-            $errors['courses'] = 'courses is required';
+        if (empty($data['course'])) {
+            $errors['course'] = 'courses is required';
         }
         
         return $errors;

@@ -58,14 +58,36 @@ class Student
      * is UNIQUE in the database.
      */
     public function emailExists(string $email, ?int $excludeId = null): bool
-    {
-        $stmt = $this->db->prepare( 'SELECT EXISTS (SELECT 1 FROM students WHERE email = :email AND (:excludeId IS NULL OR id != :excludeId');
+{
+    if ($excludeId === null) {
+        $stmt = $this->db->prepare(
+            'SELECT EXISTS (
+                SELECT 1
+                FROM students
+                WHERE email = :email
+            )'
+        );
+
+        $stmt->execute([ 
+            ':email' =>$email
+            ]);
+    } else {
+        $stmt = $this->db->prepare(
+            'SELECT EXISTS (
+                SELECT 1
+                FROM students
+                WHERE email = :email AND id != :excludedId
+            )'
+        );
+
         $stmt->execute([
             ':email' => $email, 
-            ':excludeId' => $excludeId
+            ':excludedId' =>$excludeId
             ]);
-         return (bool) $stmt->fetchColumn();
     }
+
+    return (bool) $stmt->fetchColumn();
+}
 
     /**
      * create()
@@ -74,8 +96,8 @@ class Student
     public function create(array $data): int
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO students (first_name, last_name, email, courses)
-             VALUES (:first_name, :last_name, :email, :courses)'
+            'INSERT INTO students (first_name, last_name, email, course)
+             VALUES (:first_name, :last_name, :email, :course)'
         );
 
         // Named placeholders (:first_name) are the same idea as "?"
@@ -84,11 +106,11 @@ class Student
             ':first_name' => $data['first_name'],
             ':last_name'  => $data['last_name'],
             ':email'      => $data['email'],
-            ':courses'     => $data['courses'],
+            ':course'     => $data['course'],
         ]);
 
         // lastInsertId() asks MySQL "what id did you just generate?"
-        return $this->db->lastInsertId();
+        return (int) $this->db->lastInsertId();
     }
     /**
      * update()
@@ -97,13 +119,13 @@ class Student
     public function update(int $id, array $data): void
     {
         $stmt = $this->db->prepare(
-            'UPDATE students SET first_name = :first_name, last_name = :first_name, email = :email, courses = :courses WHERE id = :id'
+            'UPDATE students SET first_name = :first_name, last_name = :first_name, email = :email, course = :course WHERE id = :id'
             );
             $stmt->execute([
                 ':first_name' =>$data['first_name'],
                 'last_name' => $data['last_name'],
                 'email' => $data['email'],
-                'courses' => $data['courses'],
+                'course' => $data['course'],
                 ':id'=> $id
             ]);
     }

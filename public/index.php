@@ -28,7 +28,7 @@ use App\Database;
 
 
 
-$dotenv = Dotenv::createMutable(__DIR__ .'./..');
+$dotenv = Dotenv::createMutable(dirname(__DIR__));
 $dotenv->load();
 
 try {
@@ -77,15 +77,15 @@ if($path === ''){
 
 if($path === '/students'){
     if($method === 'GET'){
-        $this->studentController->index();
+        $studentController->index();
         return;
     }
     if($method === 'POST'){
-        $this->studentController->create();
+        $studentController->store();
         return;
     }
     if($method === 'PATCH'){
-        $this->studentController->modify();
+        $studentController->modify();
         return;
     }
 

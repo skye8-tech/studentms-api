@@ -58,11 +58,36 @@ class Student
      * is UNIQUE in the database.
      */
     public function emailExists(string $email, ?int $excludeId = null): bool
-    {
-       //TODO: Implement this and use to
-       // check if a user already exist before creating them
+{
+    if ($excludeId === null) {
+        $stmt = $this->db->prepare(
+            'SELECT EXISTS (
+                SELECT 1
+                FROM students
+                WHERE email = :email
+            )'
+        );
 
+        $stmt->execute([ 
+            ':email' =>$email
+            ]);
+    } else {
+        $stmt = $this->db->prepare(
+            'SELECT EXISTS (
+                SELECT 1
+                FROM students
+                WHERE email = :email AND id != :excludedId
+            )'
+        );
+
+        $stmt->execute([
+            ':email' => $email, 
+            ':excludedId' =>$excludeId
+            ]);
     }
+
+    return (bool) $stmt->fetchColumn();
+}
 
     /**
      * create()
@@ -71,8 +96,8 @@ class Student
     public function create(array $data): int
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO students (first_name, last_name, email, courses)
-             VALUES (:first_name, :last_name, :email, :courses)'
+            'INSERT INTO students (first_name, last_name, email, course)
+             VALUES (:first_name, :last_name, :email, :course)'
         );
 
         // Named placeholders (:first_name) are the same idea as "?"
@@ -81,11 +106,59 @@ class Student
             ':first_name' => $data['first_name'],
             ':last_name'  => $data['last_name'],
             ':email'      => $data['email'],
-            ':courses'     => $data['courses'],
+            ':course'     => $data['course'],
         ]);
 
         // lastInsertId() asks MySQL "what id did you just generate?"
-        return $this->db->lastInsertId();
+        return (int) $this->db->lastInsertId();
+    }
+    /**
+     * update()
+     * update an already created student. 
+     */
+    public function update(int $id, array $data): void
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE students SET first_name = :first_name, last_name = :first_name, email = :email, course = :course WHERE id = :id'
+            );
+            $stmt->execute([
+                ':first_name' =>$data['first_name'],
+                'last_name' => $data['last_name'],
+                'email' => $data['email'],
+                'course' => $data['course'],
+                ':id'=> $id
+            ]);
     }
 
+    public function search(array $data): ?array
+{
+    $conditions = [];
+    $params = [];
+
+    if (!empty($data['email'])) {
+        $conditions[] = 'email = :email';
+        $params[':email'] = $data['email'];
+    }
+
+    if (!empty($data['first_name'])) {
+        $conditions[] = 'first_name = :first_name';
+        $params[':first_name'] = $data['first_name'];
+    }
+
+    if (!empty($data['last_name'])) {
+        $conditions[] = 'last_name = :last_name';
+        $params[':last_name'] = $data['last_name'];
+    }
+
+    $sql = 'SELECT * FROM students WHERE ' . implode(' OR ', $conditions);
+
+    $stmt = $this->db->prepare($sql);
+    $stmt->execute($params);
+
+    $result = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    return $result ?: null;
 }
+
+}
+

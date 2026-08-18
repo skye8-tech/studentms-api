@@ -33,7 +33,7 @@ class StudentController
      */
     public function index(): void
     {
-        if (isset($_GET['id'])) { // /student?id=12
+        if (isset($_GET['id'])) { 
             $this->show((int) $_GET['id']);
             return;
         }
@@ -64,8 +64,9 @@ class StudentController
      * Reads a JSON body like:
      * { "first_name": "Jane", "last_name": "Doe", "email": "jane@x.com", "courses": "CS" }
      */
-    public function store()
-    {
+    public function store(){
+
+
         $data = $this->getJsonInput();
 
         $errors = $this->validate($data);
@@ -91,6 +92,67 @@ class StudentController
         }
     }
 
+    public function modify()
+    {
+        // Getting the id from the URL and then carrying out validation
+       $id = filter_var($_GET['id'], FILTER_VALIDATE_INT);
+
+        if ($id === false || $id <= 0) {
+            $this->respond(400, ['error' => 'Valid ID is required']);
+            return;
+        }
+
+        //Checking if a student exists
+        $student = $this->studentModel->find($id);
+
+        if (!$student) {
+            $this->respond(404, ['error' => 'Student not found']);
+            return;
+        }
+
+        $data = $this->getJsonInput();
+        $errors = $this->validate($data);
+        if (!empty($errors)) {
+            $this->respond(400, ['errors' => $errors]);
+            return;
+        }
+        
+        if($this->studentModel->emailExists($data['email'], $id)){
+            $this->respond(400, ["errors" => ["email" => "Email already in use"]]);
+            return;
+        }
+
+        try {
+            $this->studentModel->update($id, $data);
+            $student = $this->studentModel->find($id);
+
+            $this->respond(200, $student);
+        }
+        catch(Exception $e){
+            $this->respond(500, $e->getMessage());
+        }
+    }
+
+    public function search(){
+
+        $data = $this->getJsonInput();
+        if(empty($data['first_name']) && empty($data['last_name']) && empty($data['email'])){
+            $this->respond(400, ["At least one field must be filled"]);
+            return;
+        }
+        try{
+            $student = $this->studentModel->search($data);
+            if($student === null){
+                $this->respond(200, ['message' => 'No student found']);
+                return;
+            }
+            $this->respond(200, $student);
+        }catch(Exception $e){
+            $this->respond(500, $e->getMessage());
+            return;
+        }
+    }
+
     /**
      * ---------- Helper methods below ----------
      */
@@ -100,6 +162,7 @@ class StudentController
      * Reads the raw request body and decodes it from JSON into a PHP array.
      * php://input is a special stream that holds the raw body of the request.
      */
+
     private function getJsonInput(): array
     {
         $raw = file_get_contents('php://input');
@@ -114,6 +177,7 @@ class StudentController
      * would be done with a "Form Request" class, but doing it by hand
      * once helps interns understand what's happening under the hood.
      */
+
     private function validate(array $data): array
     {
         $errors = [];
@@ -129,10 +193,10 @@ class StudentController
         } elseif (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
             $errors['email'] = 'Email is not valid';
         }
-        if (empty($data['courses'])) {
-            $errors['courses'] = 'courses is required';
+        if (empty($data['course'])) {
+            $errors['course'] = 'courses is required';
         }
-
+        
         return $errors;
     }
 
@@ -146,6 +210,7 @@ class StudentController
         http_response_code($statusCode);
         header('Content-Type: application/json');
         echo json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        exit;
     }
 }
 

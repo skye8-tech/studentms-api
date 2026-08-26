@@ -1,6 +1,8 @@
 <?php
 
 namespace App\Controllers;
+use App\Models\Student;
+use PDO;
 
 use App\Models\Student;
 use Exception;
@@ -147,16 +149,26 @@ class StudentController
         header('Content-Type: application/json');
         echo json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
     }
+
+
+    public function getById($id){
+        $student = $this->studentModel->getById($id);
+        if(!$student){
+            http_response_code(404);
+            echo json_encode(["success" => false, "message" => "Student not found"]);
+            return;
+        }
+        echo json_encode(["success" => true, "data" => $student]);
+    }
+
+      
+    public function deleteAll(){
+        if($this->studentModel->deleteAll()){
+            echo json_encode(["success" => true, "message" => "All students deleted successfully"]);
+        } else {
+            http_response_code(500);
+            echo json_encode(["success" => false, "message" => "Failed to delete all students"]);
+        }
+    }
 }
-
-
-
-
-
-
-
-
-
-
-
 
